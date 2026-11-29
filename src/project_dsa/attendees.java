@@ -8,8 +8,16 @@ package project_dsa;
 import java.awt.Color;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import java.util.PriorityQueue;
 
 public class attendees extends JFrame implements ActionListener{
 
@@ -24,7 +32,24 @@ public class attendees extends JFrame implements ActionListener{
     private JScrollPane regscpane, waitscpane;
     //add table
     
+    Connection con;
+    PreparedStatement pst;
+    ResultSet rs;
+    
+    private void Connect(){
+        try{
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con = DriverManager.getConnection("jdbc:mysql://localhost:3306/event_management", "root", "");
+            
+        } catch (ClassNotFoundException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+        } catch (SQLException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }
+    
     attendees(){
+        Connect();
         setSize(940, 660);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(null);
@@ -34,7 +59,7 @@ public class attendees extends JFrame implements ActionListener{
         evt.setBounds(15, 15, 45, 30);
         add(evt);
         
-        evtcbb = new JComboBox<>(new String []{"Event 1", "Event 2", "Event 3 "}); //connect this to the database to change wahat event after checking of GUI
+        evtcbb = new JComboBox<>(); //connect this to the database to change wahat event after checking of GUI
         evtcbb.setBounds(60, 15, 150, 30);
         add(evtcbb);
         
@@ -83,7 +108,7 @@ public class attendees extends JFrame implements ActionListener{
         nametf.setBounds(35, 520, 350, 30);
         add(nametf);
         
-        emaillbl = new JLabel("Email: ");
+        emaillbl = new JLabel("Email: ");   
         emaillbl.setBounds(405, 490, 80, 30);
         add(emaillbl);
         
@@ -151,6 +176,11 @@ public class attendees extends JFrame implements ActionListener{
        }
     }
     
+    private void evt(){
+        
+    }
     
+    private AttendeeList registered = new AttendeeList(WIDTH, name, email, priority, ABORT);
+    private PriorityQueue<WaitList> waitqueue = new PriorityQueue<>();
     
 }

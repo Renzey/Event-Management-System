@@ -46,6 +46,7 @@ public class Login extends JFrame implements ActionListener {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(null);
         setTitle("Login");
+        setLocationRelativeTo(this);
 
         titlelbl = new JLabel("Event Management System");
         titlelbl.setBounds(130, 30, 200, 30);
