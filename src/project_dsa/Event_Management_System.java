@@ -15,9 +15,13 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
 
+import java.time.*;//para sa DATE format na DD-MM-YYYY :)
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+
 public class Event_Management_System extends JFrame implements ActionListener{
     
-    private JLabel searchlbl, addeventlbl, namelbl, datelbl, categorylbl, capacitylbl;
+    private JLabel searchlbl, addeventlbl, namelbl, datelbl, categorylbl, atdlbl;
     private JTextField search, addname, adddate, addcategory, addcapacity;
     private JButton searchbtn, showallbtn, attendeesbtn, reportbtn, addeventbtn, updatebtn, deletebtn, clearbtn;
     private JComboBox categorysearch;
@@ -37,9 +41,9 @@ public class Event_Management_System extends JFrame implements ActionListener{
             con = DriverManager.getConnection("jdbc:mysql://localhost:3306/event_management","root","");
             
         } catch (ClassNotFoundException ex) {
-            Logger.getLogger(Login.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(Event_Management_System.class.getName()).log(Level.SEVERE, null, ex);
         } catch (SQLException ex) {
-            Logger.getLogger(Login.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(Event_Management_System.class.getName()).log(Level.SEVERE, null, ex);
         }
         
     }
@@ -51,6 +55,7 @@ public class Event_Management_System extends JFrame implements ActionListener{
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setTitle("Event Management System");
         setLayout(null);
+        setLocationRelativeTo(this);
         
            
         searchlbl = new JLabel("Search By: ");
@@ -89,7 +94,7 @@ public class Event_Management_System extends JFrame implements ActionListener{
         
         ///tables?
 
-        model = new DefaultTableModel(new String[]{"ID", "Name", "Date", /**"Category",**/ "Attendees" /**, "Waiting","Guest(s)"**/}, 0);
+        model = new DefaultTableModel(new String[]{"ID", "Name", "Date", "Category", "Attendees"}, 0);
         
         table = new JTable(model);
         table.setBorder(BorderFactory.createLineBorder(Color.black));
@@ -99,17 +104,17 @@ public class Event_Management_System extends JFrame implements ActionListener{
         sp.setSize(900, 400);
         add(sp);
         
-        /**table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()){
-                
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && table.getSelectedRow() != -1){
+                int row = table.getSelectedRow();
+                addname.setText(model.getValueAt(row, 1).toString());
+                adddate.setText(model.getValueAt(row, 2).toString());
+                addcategory.setText(model.getValueAt(row, 3).toString());
+                addcapacity.setText(model.getValueAt(row, 4).toString());
             }
-        });**/
+        });
         
         loadEvents();
-        
-        
-        
-        
         //add event
         
         addeventlbl = new JLabel("Add Event");
@@ -120,17 +125,17 @@ public class Event_Management_System extends JFrame implements ActionListener{
         namelbl.setBounds(50, 500, 100, 50);
         add(namelbl);
         
-        datelbl = new JLabel("Date(DD-MM-YY):");
-        datelbl.setBounds(320, 500, 100, 50);
+        datelbl = new JLabel("Date(DD-MM-YYYY):");
+        datelbl.setBounds(320, 500, 130, 50);
         add(datelbl);
         
         categorylbl = new JLabel("Category :");
         categorylbl.setBounds(530, 500, 100, 50);
         add(categorylbl);
         
-        capacitylbl = new JLabel("Capacity :");
-        capacitylbl.setBounds(750, 500, 100, 50);
-        add(capacitylbl);
+        atdlbl = new JLabel("Attendees :");
+        atdlbl.setBounds(750, 500, 100, 50);
+        add(atdlbl);
         
         addname = new JTextField();
         addname.setBounds(50, 545, 250, 25);
@@ -190,10 +195,97 @@ public class Event_Management_System extends JFrame implements ActionListener{
         }else if (e.getSource() == showallbtn){
             loadEvents();
         }else if(e.getSource() == addeventbtn){
+            if(addname.getText().isEmpty() || adddate.getText().isEmpty() || addcategory.getText().isEmpty() || addcapacity.getText().isEmpty()){
+                JOptionPane.showMessageDialog(this, "Please FILL all the fields");
+                return;
+            }
+            if(!isValidDate(adddate.getText().trim())){
+                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)/n example: 01-01-2001");
+                    return;
+                }
             
+            int attendees;
+            try{
+                attendees = Integer.parseInt(addcapacity.getText());
+            }catch(NumberFormatException ex){
+                JOptionPane.showMessageDialog(this, "The ATTENDEES must be a NUMBER!");
+                return;
+            }
+            
+            String sql = "INSERT INTO evt (name, date, category, attendees) VALUES (?, ?, ? ,? )";
+            try{
+                pst = con.prepareStatement(sql);
+                pst.setString(1, addname.getText());
+                pst.setString(2, adddate.getText());
+                pst.setString(3, addcategory.getText());
+                pst.setInt(4, attendees);
+                pst.executeUpdate();
+                
+                JOptionPane.showMessageDialog(this, "Event SUCCESSFULLY added!");
+                loadEvents();
+                clearbtn.doClick();// to clear the filled fields 
+            }catch (SQLException ex) {
+            Logger.getLogger(Event_Management_System.class.getName()).log(Level.SEVERE, null, ex);
+        }
         }else if(e.getSource() == updatebtn){
+            int row = table.getSelectedRow();
+            if (row == -1){
+                JOptionPane.showMessageDialog(this, "Please SELECT event first!");
+                return;
+            }
             
+                if(!isValidDate(adddate.getText().trim())){
+                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)/n example: 01-01-2001");
+                    return;
+                }
+            int id = (int) model.getValueAt(row, 0);
+            
+            int attendees;
+            try{
+                attendees = Integer.parseInt(addcapacity.getText());
+            }catch(NumberFormatException ex){
+                JOptionPane.showMessageDialog(this, "The ATTENDEES must be a NUMBER!");
+                return;
+            }
+            
+            String sql = "UPDATE evt SET name = ?, date = ?, category = ?, attendees = ? WHERE eventid = ?";
+            try{
+                pst = con.prepareStatement(sql);
+                pst.setString(1, addname.getText());
+                pst.setString(2, adddate.getText());
+                pst.setString(3, addcategory.getText());
+                pst.setInt(4, Integer.parseInt(addcapacity.getText()));
+                pst.setInt(5, id);
+                pst.executeUpdate();
+                
+                JOptionPane.showMessageDialog(this, "Event SUCCESSFULLY updated!!");
+                loadEvents();
+            }catch (SQLException ex) {
+            Logger.getLogger(Event_Management_System.class.getName()).log(Level.SEVERE, null, ex);
+            }
         }else if(e.getSource() == deletebtn){
+            int row = table.getSelectedRow();
+            if(row == -1){
+                JOptionPane.showMessageDialog(this, "PLease select event first!!");
+                return;
+            }
+            int id = (int) model.getValueAt(row, 0);
+            
+            int confirm = JOptionPane.showConfirmDialog(this, "DELETE this event?", "Confirm", JOptionPane.YES_NO_OPTION);
+            if(confirm != JOptionPane.YES_OPTION){
+                return;
+            }
+            
+            String sql = "DELETE FROM evt WHERE eventid = ?";
+            try{
+                pst = con.prepareStatement(sql);
+                pst.setInt(1, id);
+                pst.executeUpdate();
+                loadEvents();
+                clearbtn.doClick();
+            }catch (SQLException ex) {
+            Logger.getLogger(Event_Management_System.class.getName()).log(Level.SEVERE, null, ex);
+            }
             
         }else if(e.getSource() == clearbtn){
             addname.setText("");
@@ -201,30 +293,84 @@ public class Event_Management_System extends JFrame implements ActionListener{
             addcategory.setText("");
             addcapacity.setText("");
             table.clearSelection();
+        }else if(e.getSource() == searchbtn){
+            searchEvt();
         }
     }
+    
+    public static void main(String []args){ 
+        Event_Management_System app = new Event_Management_System();
+        app.setVisible(true);
+    }
+    
     private void loadEvents(){
             model.setRowCount(0);
+            events = new evtlist();
             
-            String sql = "SELECT eventid, name, date, category, attendees FROM evt";/**, waiting, capacity FROM evt";**/ 
+            String sql = "SELECT eventid, name, date, category, attendees FROM evt"; 
             try{
                 pst = con.prepareStatement(sql);
                 rs = pst.executeQuery();
                 
                 while(rs.next()){
+                    events.add(rs.getInt("eventid"), rs.getString("name"), rs.getString("date"), rs.getString("category"), rs.getInt("attendees"));
                     model.addRow(new Object[]{
                     rs.getInt("eventid"),
                     rs.getString("name"),
                     rs.getString("date"),
                     rs.getString("category"),
-                    rs.getInt("attendees"),
-                //    rs.getInt("waiting"),
-                //    rs.getInt("capacity")
+                    rs.getInt("attendees")
                     });
                 }
             } catch (SQLException ex) {
             Logger.getLogger(Event_Management_System.class.getName()).log(Level.SEVERE, null, ex);
         }
         }
+    
+    private boolean isValidDate(String date){
+        try{
+            DateTimeFormatter format = DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT);//nag error ang yyyy then uuuu based sa google.
+            LocalDate.parse(date, format);
+            return true;
+        }catch(DateTimeException ex){
+            return false;
+        }
+    }
+    
+    private evtlist events = new evtlist();
+    
+    private void searchEvt(){
+        String text = search.getText().trim();
+        evtlist result;
+        
+        if(text.isEmpty()){
+            JOptionPane.showMessageDialog(this, "Please type something to search");
+            return;
+        }
+        
+        if(categorysearch.getSelectedItem().toString().equals("Category")){
+            result = events.searchByCategory(text);
+        }
+        else{
+                if(!isValidDate(adddate.getText().trim())){
+                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)/n example: 01-01-2001");
+                    return;
+                }
+                result = events.searchByDate(text);
+        }
+        
+        model.setRowCount(0);
+        EventNode current =  result.head;
+        while(current != null){
+            model.addRow(new Object[]{
+            current.id, current.name, current.date, current.category, current.attendees
+        });
+        current = current.next;
+        }
+        
+        if(result.size == 0){
+            JOptionPane.showMessageDialog(this, "No EVENTS found.");
+        }
+    }
     
 }
