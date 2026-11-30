@@ -30,6 +30,9 @@ public class attendees extends JFrame implements ActionListener{
     private DefaultTableModel wlmodel, rtmodel;
     private JComboBox evtcbb;
     private JScrollPane regscpane, waitscpane;
+    
+    private AttendanceList registered = new AttendanceList();
+    private PriorityQueue<WaitList> waitqueue = new PriorityQueue<>();
     //add table
     
     Connection con;
@@ -159,6 +162,11 @@ public class attendees extends JFrame implements ActionListener{
         rpbtn.setBounds(770, 15, 130, 30);
         rpbtn.addActionListener(this);
         add(rpbtn);
+        
+        
+        loadEventlist();//taga kuha ng data sa database
+        evtcbb.addActionListener(this);
+        loadAttendees();//Para sa Register and waitlits
     }
     
     
@@ -173,14 +181,82 @@ public class attendees extends JFrame implements ActionListener{
            Reports app = new Reports();
            app.setVisible(true);
            dispose();
+       }else if (e.getSource() == evtcbb){
+           registered = new AttendanceList();
+           waitqueue = new PriorityQueue<>();
+           
+           int eventid = getEventId();
+           if(eventid == -1){
+               rtmodel.setRowCount(0);
+               wlmodel.setRowCount(0);
+               return;
+           }
+           
+           String sql = "SELECT id, name, email,  priority, status, checkedin, rating, FROM attendee WHERE eventid = ? ORDER BY id";
+           try{
+               pst = con.prepareStatement(sql);
+               pst.setInt(1, eventid);
+               rs = pst.executeQuery();
+               
+               while(rs.next()){
+                   if(rs.getString("status").equals("Registered")){
+                       registered.add(rs.getInt("id"), rs.getString("name"), rs.getString("email"), rs.getString("priority"), rs.getString("checkedin"), rs.getInt("rating"));
+                   }else{
+                       waitqueue.add(new WaitList(rs.getInt("id"), rs.getString("name"), rs.getString("email"), rs.getString("priority")));
+                   }
+               }
+           }catch (SQLException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+       }
+           
+
+       }else if(e.getSource() == regbtn){
+           rtmodel.setRowCount(0);
+           AttendeeList current = registered.head;
+           while(current != null){
+               String rate = "-";
+               if(current.rating > 0){
+                   rate = String.valueOf(current.rating);
+               }
+           }
        }
     }
     
-    private void evt(){
-        
+    private int getEventId(){
+        if(evtcbb.getSelectedItem() == null){
+            return -1;
+        }
+        String text = evtcbb.getSelectedItem().toString();
+        return Integer.parseInt(text.split(" - ")[0]); //takes the number then hihiwalayin sa naem ng evnt like: 1 - bday 
     }
     
-    private AttendeeList registered = new AttendeeList(WIDTH, name, email, priority, ABORT);
-    private PriorityQueue<WaitList> waitqueue = new PriorityQueue<>();
+    private int getLimit(int eventid){
+        int limit = 0;
+        String sql = "SELECT attendees FROM evt WHERE eventid = ?";
+        try{
+            pst = con.prepareStatement(sql);
+            pst.setInt(1, eventid);
+            rs = pst.executeQuery();
+            if (rs.next()){
+                limit = rs.getInt("attendees");
+            }
+            
+        }catch (SQLException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+        }
+        return limit;
+    }
     
+    private void loadEventList(){
+        evtcbb.removeAllItems();
+        String sql = "SELECT eventid, name FROM evt";
+        try{
+            pst = con.prepareStatement(sql);
+            rs = pst.executeQuery();
+            while(rs.next()){
+                evtcbb.addItem(rs.getInt("eventid") + " - " + rs.getString("name"));
+            }
+        }catch (SQLException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+    }
 }

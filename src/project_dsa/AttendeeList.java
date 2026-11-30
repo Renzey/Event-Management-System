@@ -50,8 +50,9 @@ class WaitList implements Comparable<WaitList>{
         }
         return this.id - other.id;
     }
+}        
         
-public class AttendanceList{
+class AttendanceList{
     AttendeeList head;
     int size = 0;
     
@@ -105,5 +106,4 @@ public class AttendanceList{
         }
         return null;
     }
-}
 }
