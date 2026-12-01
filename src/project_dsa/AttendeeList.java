@@ -11,7 +11,7 @@ public class AttendeeList {
     int rating;
     AttendeeList next;
     
-    AttendeeList(int id, String name, String email, String priority, int rating){
+   AttendeeList(int id, String name, String email, String priority, String checkedIn, int rating){
         this.id = id;
         this.name = name;
         this.email = email;
@@ -57,7 +57,7 @@ class AttendanceList{
     int size = 0;
     
     void add(int id, String name,String email, String priority, String checkedin, int rating){
-        AttendeeList newNode = new AttendeeList(id, name, email, priority, rating);
+        AttendeeList newNode = new AttendeeList(id, name, email, priority, checkedin, rating);
         if(head == null){
             head = newNode;
         }

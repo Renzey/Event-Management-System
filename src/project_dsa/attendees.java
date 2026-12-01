@@ -234,7 +234,7 @@ public class attendees extends JFrame implements ActionListener{
     }
         
         private void loadAttendees(){
-            registered = new AttendanceList();
+           registered = new AttendanceList();
            waitqueue = new PriorityQueue<>();
            
            int eventid = getEventId();
@@ -398,7 +398,7 @@ public class attendees extends JFrame implements ActionListener{
                 JOptionPane.showMessageDialog(this, "Attendee NOT Found!");
                 return;
             }
-            if(found.checkedIn.equals("Yes")){
+            if("Yes".equals(found.checkedIn)){
                 JOptionPane.showMessageDialog(this, "Already CHECKED IN!");
                 return;
             }
@@ -423,7 +423,7 @@ public class attendees extends JFrame implements ActionListener{
             int id = (int) rtmodel.getValueAt(row, 0);
             
             AttendeeList found = registered.search(id);
-            if(found.checkedIn.equals("No")){
+            if(found == null || !"Yes".equals(found.checkedIn)){
                 JOptionPane.showMessageDialog(this, "Only CHECKED IN ATTENDEES can give feedback!!");
                 return;
             }
