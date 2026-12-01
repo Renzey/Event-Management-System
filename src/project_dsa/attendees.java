@@ -164,7 +164,7 @@ public class attendees extends JFrame implements ActionListener{
         add(rpbtn);
         
         
-        loadEventlist();//taga kuha ng data sa database
+        loadEventList();//taga kuha ng data sa database
         evtcbb.addActionListener(this);
         loadAttendees();//Para sa Register and waitlits
     }
@@ -182,43 +182,15 @@ public class attendees extends JFrame implements ActionListener{
            app.setVisible(true);
            dispose();
        }else if (e.getSource() == evtcbb){
-           registered = new AttendanceList();
-           waitqueue = new PriorityQueue<>();
-           
-           int eventid = getEventId();
-           if(eventid == -1){
-               rtmodel.setRowCount(0);
-               wlmodel.setRowCount(0);
-               return;
-           }
-           
-           String sql = "SELECT id, name, email,  priority, status, checkedin, rating, FROM attendee WHERE eventid = ? ORDER BY id";
-           try{
-               pst = con.prepareStatement(sql);
-               pst.setInt(1, eventid);
-               rs = pst.executeQuery();
-               
-               while(rs.next()){
-                   if(rs.getString("status").equals("Registered")){
-                       registered.add(rs.getInt("id"), rs.getString("name"), rs.getString("email"), rs.getString("priority"), rs.getString("checkedin"), rs.getInt("rating"));
-                   }else{
-                       waitqueue.add(new WaitList(rs.getInt("id"), rs.getString("name"), rs.getString("email"), rs.getString("priority")));
-                   }
-               }
-           }catch (SQLException ex) {
-            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
-       }
-           
-
+           loadAttendees();
        }else if(e.getSource() == regbtn){
-           rtmodel.setRowCount(0);
-           AttendeeList current = registered.head;
-           while(current != null){
-               String rate = "-";
-               if(current.rating > 0){
-                   rate = String.valueOf(current.rating);
-               }
-           }
+           registerAttendee();
+       }else if (e.getSource() == cancelregbtn){
+           cancelRegistration();
+       }else if (e.getSource() == checkinbtn){
+           checkIn();
+       }else if (e.getSource() == addfbbtn){
+           addFeedback();
        }
     }
     
@@ -259,4 +231,227 @@ public class attendees extends JFrame implements ActionListener{
         }catch (SQLException ex) {
             Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
     }
+    }
+        
+        private void loadAttendees(){
+            registered = new AttendanceList();
+           waitqueue = new PriorityQueue<>();
+           
+           int eventid = getEventId();
+           if(eventid == -1){
+               rtmodel.setRowCount(0);
+               wlmodel.setRowCount(0);
+               return;
+           }
+           
+           String sql = "SELECT id, name, email,  priority, status, checkedin, rating FROM attendee WHERE eventid = ? ORDER BY id";
+           try{
+               pst = con.prepareStatement(sql);
+               pst.setInt(1, eventid);
+               rs = pst.executeQuery();
+               
+               while(rs.next()){
+                   if(rs.getString("status").equals("Registered")){
+                       registered.add(rs.getInt("id"), rs.getString("name"), rs.getString("email"), rs.getString("priority"), rs.getString("checkedin"), rs.getInt("rating"));
+                   }else{
+                       waitqueue.add(new WaitList(rs.getInt("id"), rs.getString("name"), rs.getString("email"), rs.getString("priority")));
+                   }
+               }
+           }catch (SQLException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+       }
+           
+           showRegistered();
+           showWaiting();
+        }
+        
+        
+        private void showRegistered(){
+            rtmodel.setRowCount(0);
+            AttendeeList current = registered.head;
+            while(current != null){
+                String rate = "-";
+                if(current.rating > 0){
+                   rate = String.valueOf(current.rating);
+                }
+                rtmodel.addRow(new Object[]{
+                current.id, current.name, current.email, current.priority, current.checkedIn, rate
+                });
+                current = current.next;
+            }
+        }
+        
+        private void showWaiting(){
+        wlmodel.setRowCount(0);
+        PriorityQueue<WaitList> copy = new PriorityQueue<>(waitqueue);
+        int number = 1;
+        while(!copy.isEmpty()){
+            WaitList w = copy.poll();
+            wlmodel.addRow(new Object[]{number, w.id, w.name, w.email, w.priority});
+            number++;
+        }
+    }
+        
+        private void registerAttendee(){//for the REGISTER!!
+            int eventid = getEventId();
+            if (eventid == -1){
+                JOptionPane.showMessageDialog(this, "Please select an EVENT first!");
+                return;
+            }
+            
+            if (nametf.getText().trim().isEmpty() || emailtf.getText().trim().isEmpty()){
+                JOptionPane.showMessageDialog(this, "Please fill ALL the FIELDS!");
+                return;
+            }
+            
+            if(!emailtf.getText().contains("@") || !emailtf.getText().contains(".")){//need ng @ at .(dot) since EMAIL nganee
+                JOptionPane.showMessageDialog(this, "Please enter a VALID EMAIL!");
+                return;
+            }
+            
+            String status;
+            if(registered.size < getLimit(eventid)){//pag may room pa sa REGISTERED sa regirstered papasok. Then pag wala, sa WAITINGLIST na.
+                status = "Registered";   
+            }else{
+                status = "Waiting";
+            }
+            
+            String sql = "INSERT INTO attendee (name, email, eventid, priority, status) VALUES (?, ?, ?, ?, ?)";
+            try{
+                pst = con.prepareStatement(sql);
+                pst.setString(1, nametf.getText().trim());
+                pst.setString(2, emailtf.getText().trim());
+                pst.setInt(3, eventid);
+                pst.setString(4, priocbb.getSelectedItem().toString());
+                pst.setString(5, status);
+                pst.executeUpdate();
+                
+                if(status.equals("Registered")){
+                    JOptionPane.showMessageDialog(this, "Attendee SUCCESSFULLY registered!");
+                }else{
+                    JOptionPane.showMessageDialog(this, "Event is FULL. Added to WAITING LIST!");
+                }
+                nametf.setText("");
+                emailtf.setText("");
+                loadAttendees();
+            }catch (SQLException ex) {
+            Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+            }
+        }
+        
+        //for the WAITINGOLIST
+        private void cancelRegistration(){
+            int rrow = registeredtbl.getSelectedRow();
+            int wrow = waitingtbl.getSelectedRow();
+            if (rrow == -1 && wrow == -1){
+                JOptionPane.showMessageDialog(this, "Please select an ATTENDEE first!!");
+                return;
+            }
+            
+            int id;
+            boolean isRegistered;
+            if(rrow != -1){
+                id = (int) rtmodel.getValueAt(rrow, 0);
+                isRegistered = true;
+            }else{
+                id = (int) wlmodel.getValueAt(wrow, 1);
+                isRegistered = false;
+            }
+            
+            int confirm = JOptionPane.showConfirmDialog(this, "Cancel this registration?", "Confirm", JOptionPane.YES_NO_OPTION);
+            if(confirm != JOptionPane.YES_OPTION){
+                return;
+            }
+            
+            try{
+                pst = con.prepareStatement("DELETE FROM attendee WHERE id = ?");
+                pst.setInt(1, id);
+                pst.executeUpdate();
+                
+                if(isRegistered){
+                    registered.remove(id);
+                    WaitList next = waitqueue.poll();
+                    if(next != null){
+                        pst =  con.prepareStatement("UPDATE attendee SET status = 'Registered' WHERE id = ?");
+                        pst.setInt(1, next.id);
+                        pst.executeUpdate();
+                        JOptionPane.showMessageDialog(this, next.name + " Has been MOVED to WAITING LIST to REGISTERED!");
+                    }
+                }
+                loadAttendees();
+            }catch (SQLException ex) {
+                Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+            }
+            
+        }
+        
+        private void checkIn(){
+            int row = registeredtbl.getSelectedRow();
+            if(row == -1){
+                JOptionPane.showMessageDialog(this, "Please select a REGISTERED ATTENDEE first?");
+                return;
+            }
+            int id = (int) rtmodel.getValueAt(row, 0);
+            
+            AttendeeList found = registered.search(id);
+            if(found == null){
+                JOptionPane.showMessageDialog(this, "Attendee NOT Found!");
+                return;
+            }
+            if(found.checkedIn.equals("Yes")){
+                JOptionPane.showMessageDialog(this, "Already CHECKED IN!");
+                return;
+            }
+            
+            try{
+                pst = con.prepareStatement("UPDATE attendee SET checkedIn = 'Yes' WHERE id = ?");
+                pst.setInt(1, id);
+                pst.executeUpdate();
+                loadAttendees();
+            }catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
+                Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+            }
+        }
+        
+        private void addFeedback(){
+            int row = registeredtbl.getSelectedRow();
+            if(row == -1){
+                JOptionPane.showMessageDialog(this, "Please select a REGISTERED ATTENDEE first!");
+                return;
+            }
+            int id = (int) rtmodel.getValueAt(row, 0);
+            
+            AttendeeList found = registered.search(id);
+            if(found.checkedIn.equals("No")){
+                JOptionPane.showMessageDialog(this, "Only CHECKED IN ATTENDEES can give feedback!!");
+                return;
+            }
+            
+            String input = JOptionPane.showInputDialog(this, "Rating (1 - 5)");
+            if(input == null){
+                return;
+            }
+            int rating;
+            try{
+                rating = Integer.parseInt(input.trim());
+            }catch(NumberFormatException ex){
+                JOptionPane.showMessageDialog(this, "the RATING must be a NUMBER!!");
+                return;
+            }
+            if(rating < 1 || rating > 5){
+                JOptionPane.showMessageDialog(this, "The RATING must be from 1 to 5!");
+                return;
+            }
+            
+            try{
+                pst = con.prepareStatement("UPDATE attendee SET rating = ? WHERE id = ?");
+                pst.setInt(1, rating);
+                pst.setInt(2, id);
+                pst.executeUpdate();
+                loadAttendees();
+            }catch (SQLException ex) {
+                Logger.getLogger(attendees.class.getName()).log(Level.SEVERE, null, ex);
+            }
+        }
 }

@@ -29,7 +29,7 @@ class WaitList implements Comparable<WaitList>{
     String priority;
     int rank;
     
-    WaitList(int id, String name, String email, String priority, int rank){
+    WaitList(int id, String name, String email, String priority){
         this.id = id;
         this.name = name;
         this.email = email;
