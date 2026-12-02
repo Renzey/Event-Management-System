@@ -57,6 +57,7 @@ public class attendees extends JFrame implements ActionListener{
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(null);
         setTitle("Attendance Details");
+        setLocationRelativeTo(this);
         
         evt = new JLabel("Event: ");
         evt.setBounds(15, 15, 45, 30);
