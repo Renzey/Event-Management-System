@@ -389,7 +389,7 @@ public class attendees extends JFrame implements ActionListener{
         private void checkIn(){
             int row = registeredtbl.getSelectedRow();
             if(row == -1){
-                JOptionPane.showMessageDialog(this, "Please select a REGISTERED ATTENDEE first?");
+                JOptionPane.showMessageDialog(this, "Please select a REGISTERED ATTENDEE first!");
                 return;
             }
             int id = (int) rtmodel.getValueAt(row, 0);

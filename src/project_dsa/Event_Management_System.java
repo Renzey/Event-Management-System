@@ -200,7 +200,7 @@ public class Event_Management_System extends JFrame implements ActionListener{
                 return;
             }
             if(!isValidDate(adddate.getText().trim())){
-                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)/n example: 01-01-2001");
+                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)\n example: 01-01-2001");
                     return;
                 }
             
@@ -235,7 +235,7 @@ public class Event_Management_System extends JFrame implements ActionListener{
             }
             
                 if(!isValidDate(adddate.getText().trim())){
-                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)/n example: 01-01-2001");
+                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)\n example: 01-01-2001");
                     return;
                 }
             int id = (int) model.getValueAt(row, 0);
@@ -298,10 +298,6 @@ public class Event_Management_System extends JFrame implements ActionListener{
         }
     }
     
-    public static void main(String []args){ 
-        Event_Management_System app = new Event_Management_System();
-        app.setVisible(true);
-    }
     
     private void loadEvents(){
             model.setRowCount(0);
@@ -353,7 +349,7 @@ public class Event_Management_System extends JFrame implements ActionListener{
         }
         else{
                 if(!isValidDate(adddate.getText().trim())){
-                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)/n example: 01-01-2001");
+                    JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)\n example: 01-01-2001");
                     return;
                 }
                 result = events.searchByDate(text);
