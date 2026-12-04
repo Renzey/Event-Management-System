@@ -348,7 +348,7 @@ public class Event_Management_System extends JFrame implements ActionListener{
             result = events.searchByCategory(text);
         }
         else{
-                if(!isValidDate(adddate.getText().trim())){
+                if(!isValidDate(text)){
                     JOptionPane.showMessageDialog(this, "Please set the date in the RIGHT order (DD-MM-YYYY)\n example: 01-01-2001");
                     return;
                 }

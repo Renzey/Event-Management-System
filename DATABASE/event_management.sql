@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1:3306
--- Generation Time: Dec 02, 2026 at 12:29 AM
+-- Generation Time: Dec 04, 2026 at 05:34 PM
 -- Server version: 8.4.7
 -- PHP Version: 8.3.28
 
@@ -41,15 +41,6 @@ CREATE TABLE IF NOT EXISTS `attendee` (
   KEY `eventid` (`eventid`)
 ) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `attendee`
---
-
-INSERT INTO `attendee` (`id`, `name`, `email`, `eventid`, `priority`, `status`, `checkedin`, `rating`) VALUES
-(7, 'Juan', 'Juan@email.com', 2, 'VIP', 'Registered', 'Yes', 5),
-(2, 'Romnick', 'Romnick@email.com', 7, 'Regular', 'Registered', 'Yes', 3),
-(3, 'Noel', 'Noel@email.com', 7, 'Regular', 'Registered', 'No', 0);
-
 -- --------------------------------------------------------
 
 --
@@ -70,14 +61,6 @@ CREATE TABLE IF NOT EXISTS `evt` (
   `Priority` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   PRIMARY KEY (`eventId`)
 ) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `evt`
---
-
-INSERT INTO `evt` (`eventId`, `Id`, `Name`, `date`, `Category`, `Attendees`, `Waiting`, `Capacity`, `Email`, `Priority`) VALUES
-(2, 0, 'abc', '22-10-2026', 'test', 10, 0, 0, '', ''),
-(7, 0, 'BBBB', '19-12-2026', 'EWANQ', 2, 0, 0, '', '');
 
 -- --------------------------------------------------------
 
